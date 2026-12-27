@@ -1,0 +1,35 @@
+# Tile providers and layers. A user file (config key 'providers' or
+# MAPLOCATE_PROVIDERS) can add entries or override single fields.
+#
+# provider: url (placeholders {layer} {z} {x} {y}; {z} = slippy zoom + zoom_offset), download policy
+#           (rate, burst, retries, backoff_base, backoff_max, max_consecutive_failures, timeout; omitted
+#           fields take the ProviderPolicy defaults), licence (with licence_url) and terms.
+# layer:    provider, region (feature name in the regions file), kind (aerial | map), description,
+#           attribution (shown with every map image).
+
+[provider.bayern_wmts]
+url = "https://wmtsod7.bayernwolke.de/wmts/{layer}/smerc/{z}/{x}/{y}"
+capabilities = "https://geoservices.bayern.de/od/wmts/geobasis/v1/1.0.0/WMTSCapabilities.xml"
+zoom_offset = 0
+rate = 3.0
+burst = 5
+# open data of the Bayerische Vermessungsverwaltung: DOP and the topographic maps are CC BY 4.0 (fee list "Gebühren- und
+# Preisliste", Stand 01.07.2026); every display needs the layer's attribution, derived images a change note
+licence = "CC BY 4.0"
+licence_url = "https://creativecommons.org/licenses/by/4.0/"
+terms = "https://geodaten.bayern.de/odd/m/3/pdf/WMTS_Nutzungshinweise.pdf"
+terms_checked = "2026-12-27"
+
+[layer.by_dop]
+provider = "bayern_wmts"
+region = "Bayern"
+kind = "aerial"
+description = "digital orthophoto (aerial imagery)"
+attribution = "© Datenquellen: Bayerische Vermessungsverwaltung, Europäische Union, enthält Copernicus Sentinel-2 Daten 2018, verarbeitet durch das Bundesamt für Kartographie und Geodäsie (BKG)"
+
+[layer.by_amtl_karte]
+provider = "bayern_wmts"
+region = "Bayern"
+kind = "map"
+description = "official topographic map"
+attribution = "© Datenquellen: Bayerische Vermessungsverwaltung, GeoBasis-DE / BKG 2021/2023 – Daten verändert"

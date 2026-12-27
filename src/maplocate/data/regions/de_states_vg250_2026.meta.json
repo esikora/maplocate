@@ -1,0 +1,17 @@
+{
+  "name": "de_states_vg250_2026",
+  "content": "German states (Länder), land areas (GF 4) dissolved per state; WGS 84 (EPSG:4326)",
+  "product": "BKG VG250 Ebenen, Stand 01.01., layer vg250_lan",
+  "product_page": "https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html",
+  "source_url": "https://daten.gdz.bkg.bund.de/produkte/vg/vg250_ebenen_0101/aktuell/vg250_01-01.utm32s.gpkg.ebenen.zip",
+  "source_sha256": "6b096eb4862b4eafda9294e425fb5a6d0e7773eb5815a4d4edc78b639ec2728f",
+  "data_status": "2026-01-01",
+  "downloaded": "2026-11-10",
+  "licence": "dl-de/by-2-0 (https://www.govdata.de/dl-de/by-2-0)",
+  "attribution": "© BKG (2026) dl-de/by-2-0, Datenquellen: https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf",
+  "change_notice": "Daten verändert: Länderflächen zusammengefasst, nach WGS 84 umgerechnet und vereinfacht (25 m)",
+  "simplification_m": 25.0,
+  "reprojection": "EPSG:25832 -> EPSG:4326, inverse transverse Mercator (Krüger series, mapmatch.regions)",
+  "tool": "mapmatch 0.2.0 (mapmatch regions fetch vg250)",
+  "sha256": "fe6d95e2f5bd760bd3690ff796121d5e58d974cc6fd4c2ecaa8be74ea298f03a"
+}

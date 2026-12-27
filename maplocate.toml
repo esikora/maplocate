@@ -1,0 +1,6 @@
+# Data locations for working in this repository.
+# Relative paths are relative to this file. Override per run with --cache / MAPLOCATE_CACHE etc.;
+# 'maplocate config' shows the resolved values and their sources.
+cache_dir = ".tile_cache"
+runs_dir = "runs"
+testcases = "reference_images/testcases.toml"

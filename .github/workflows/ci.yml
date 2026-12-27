@@ -1,0 +1,49 @@
+# CI: lint and the offline tests on Windows and Linux.
+# No network tests (no load on the state server), no regression tests (they need the real tile cache).
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # hatch-vcs needs the history and the tags; the version tests fail without them in CI
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: PoCL, a CPU OpenCL implementation, so the gpu tests run on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pocl-opencl-icd clinfo
+          clinfo -l
+          echo "MAPLOCATE_OPENCL_DEVICES=all" >> "$GITHUB_ENV"
+
+      - run: uv sync --locked --extra gpu
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run maplocate gpu
+        continue-on-error: true # only a report: no OpenCL on the Windows runner
+      - run: uv run pytest -m "not network" -rs

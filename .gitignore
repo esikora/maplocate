@@ -1,0 +1,55 @@
+# Python / tooling
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+.env
+.vscode/
+src/maplocate/_version.py
+
+# Data: map tiles, mosaics, matching results (kept locally, never committed)
+.tile_cache/
+mosaic/
+results/
+runs/*
+# Blind validation: predictions, settings and score reports are committed;
+# per-case scan data and figures (they contain the fragments) stay local.
+!runs/validation/
+runs/validation/**/cases/
+runs/validation/*/figures/
+runs/validation/**/*.tmp
+*.csv
+match_*.png
+mosaic*.jpg
+tiles_*.txt
+results_*.txt
+*.log
+
+# Your own test cases with their ground truth (format: reference_images/testcases.example.toml)
+reference_images/testcases.toml
+
+# Validation fragments (third-party imagery, kept local) and ground truth
+reference_images/validation/**/*.png
+reference_images/validation/**/*.jpg
+reference_images/validation/**/*.jpeg
+reference_images/validation/**/*.webp
+*.gt.json
+
+# Synthetic case sets: only the spec is committed; images, manifests and GT are regenerated from it
+reference_images/synthetic/*/*
+!reference_images/synthetic/*/*.cases.toml
+gt_*.json
+
+# local scripts and notes, never committed
+/spikes/
+/internal/
+
+# the README's puzzle images, saved locally by users (not part of the repository)
+puzzles/
+
+# local agent rules: import the internal rules (not published)
+CLAUDE.local.md

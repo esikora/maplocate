@@ -1,0 +1,1154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fragment Capture</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="geometry.js"></script>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677; --line: #d9dde5;
+    --accent: #1f6feb; --accent-text: #ffffff; --warn-bg: #fff4d6; --warn: #7a5200; --ok: #1a7f37;
+    --input: #ffffff; --shadow: 0 1px 2px rgba(0,0,0,.06); --danger: #cf222e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1a1f27; --text: #e6e9ef; --muted: #9aa3b2; --line: #2d3440;
+      --accent: #4c8dff; --accent-text: #0b0e13; --warn-bg: #3a2f12; --warn: #f0c96a; --ok: #57c27a;
+      --input: #12151b; --shadow: none; --danger: #ff6b6b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1a1f27; --text: #e6e9ef; --muted: #9aa3b2; --line: #2d3440;
+    --accent: #4c8dff; --accent-text: #0b0e13; --warn-bg: #3a2f12; --warn: #f0c96a; --ok: #57c27a;
+    --input: #12151b; --shadow: none; --danger: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { border: 1px solid var(--line); background: var(--input); color: var(--text); padding: 5px 12px; border-radius: 6px; cursor: pointer; }
+  .tabs button.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .layout { display: grid; grid-template-columns: 370px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: calc(100% - 49px); }
+  aside { overflow-y: auto; padding: 12px 16px 24px; border-right: 1px solid var(--line); background: var(--panel); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; min-width: 0; }
+  .pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-left: 1px solid var(--line); }
+  .pane-head { padding: 6px 12px; border-bottom: 1px solid var(--line); color: var(--muted); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .pane-body { flex: 1; overflow: auto; display: flex; align-items: safe center; justify-content: safe center; padding: 12px; background:
+      repeating-conic-gradient(var(--line) 0% 25%, transparent 0% 50%) 50% / 20px 20px; }
+  .pane-body canvas { max-width: 100%; height: auto; box-shadow: var(--shadow); }
+  #shotWrap { position: relative; display: inline-block; flex: none; }
+  #shotWrap canvas { cursor: crosshair; max-width: none; display: block; touch-action: none; }
+  #shotWrap canvas.panning { cursor: grabbing; }
+  #shotWrap canvas.pixelated { image-rendering: pixelated; }
+  #shotMarks { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+  #shotMarks .halo { stroke: #fff; stroke-width: 4px; fill: none; vector-effect: non-scaling-stroke; }
+  #shotMarks .line { stroke: #e5484d; stroke-width: 2px; fill: none; vector-effect: non-scaling-stroke; }
+  #shotMarks text { fill: #e5484d; stroke: #fff; paint-order: stroke; font-weight: 600; font-family: system-ui; }
+  .zoombar { display: flex; gap: 4px; align-items: center; }
+  .zoombar button { border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 5px; padding: 1px 8px; cursor: pointer; font: inherit; }
+  .zoombar button:hover { border-color: var(--accent); color: var(--accent); }
+  .zoombar span { min-width: 44px; text-align: right; font: 12px ui-monospace, Consolas, monospace; }
+  fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 12px; padding: 8px 12px 10px; }
+  legend { font-weight: 600; padding: 0 4px; }
+  label { display: block; margin: 6px 0 2px; color: var(--muted); font-size: 12px; }
+  input, select, textarea { width: 100%; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--input); color: var(--text); font: inherit; }
+  input[type=checkbox] { width: auto; margin-right: 6px; }
+  input[type=range] { padding: 0; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .check { display: flex; align-items: center; margin-top: 8px; color: var(--text); font-size: 13px; }
+  /* Buttons: filled = the main action of a section; outlined = secondary; red outline = destructive. */
+  button.act { margin-top: 8px; width: 100%; padding: 7px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text); cursor: pointer; font-weight: 600; }
+  button.act:hover:not(:disabled) { filter: brightness(1.1); }
+  button.sec { margin-top: 6px; width: 100%; padding: 6px; border-radius: 6px; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; }
+  button.sec:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  button.danger { border-color: var(--danger); color: var(--danger); }
+  button.danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  .info { font: 12px/1.5 ui-monospace, Consolas, monospace; color: var(--muted); white-space: pre-wrap; margin-top: 6px; }
+  .warn { background: var(--warn-bg); color: var(--warn); padding: 6px 8px; border-radius: 6px; font-size: 12px; margin-top: 6px; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  /* scale badge: in range / edge / outside */
+  .badge { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .badge:empty { display: none; }
+  .badge.in { background: color-mix(in srgb, #2e9d4f 18%, transparent); color: #2e9d4f; border: 1px solid #2e9d4f; }
+  .badge.edge { background: color-mix(in srgb, #c98a00 18%, transparent); color: #b07800; border: 1px solid #c98a00; }
+  .badge.out { background: color-mix(in srgb, #d0342c 15%, transparent); color: #d0342c; border: 1px solid #d0342c; }
+  .badge.estimate { border-style: dashed; }
+  .pairs { font: 12px ui-monospace, Consolas, monospace; margin-top: 6px; }
+  .pairs div { display: flex; justify-content: space-between; gap: 6px; padding: 2px 0; border-bottom: 1px dashed var(--line); }
+  .pairs button { border: none; background: none; color: var(--muted); cursor: pointer; }
+  .mode-render .only-shot, .mode-shot .only-render { display: none !important; }
+  /* Map pin: open ring with a center dot, so the exact point stays visible; number beside it. */
+  .pin { border: 2px solid #e5484d; border-radius: 50%; box-shadow: 0 0 0 1.5px #fff, inset 0 0 0 1.5px #fff; background: transparent; }
+  .pin::after { content: ""; position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; background: #e5484d; border-radius: 50%; }
+  .pin span { position: absolute; left: 18px; top: -14px; background: #e5484d; color: #fff; border-radius: 8px; padding: 0 5px; font: 600 11px/16px system-ui; }
+  .pin.leaflet-marker-draggable { cursor: move; }
+  /* Screenshot mode: the map is for picking points, so show a crosshair instead of the pan hand. */
+  #map.picking, #map.picking .leaflet-grab { cursor: crosshair; }
+  body.leaflet-dragging #map.picking .leaflet-grab { cursor: grabbing; }
+  .cross { pointer-events: none; position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; z-index: 500; }
+  .cross::before, .cross::after { content: ""; position: absolute; background: #e5484d; }
+  .cross::before { left: 11px; top: 0; width: 2px; height: 24px; }
+  .cross::after { top: 11px; left: 0; height: 2px; width: 24px; }
+  #mapWrap { position: relative; min-height: 0; }
+  #mapWrap #map { position: absolute; inset: 0; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; grid-template-rows: none; height: auto; }
+    main { grid-template-columns: 1fr; }
+    #mapWrap { height: 60vh; }
+    .pane { border-left: none; border-top: 1px solid var(--line); min-height: 50vh; }
+    aside { border-right: none; }
+  }
+</style>
+</head>
+<body class="mode-render">
+<header>
+  <h1>Fragment capture</h1>
+  <div class="tabs">
+    <button id="tabRender" class="active" type="button">Render from provider</button>
+    <button id="tabShot" type="button">Register screenshot</button>
+  </div>
+  <span class="hint" id="status"></span>
+</header>
+<div class="layout">
+<aside>
+  <div class="warn" id="fileWarn" style="display:none">Opened as a local file. OpenStreetMap blocks tiles without an HTTP Referer, and auto-registration needs the local server. Start the tool with <code>uv run maplocate capture</code> instead.</div>
+
+  <fieldset>
+    <legend><span class="only-render">Map provider</span><span class="only-shot">Reference map (for clicking and verification)</span></legend>
+    <select id="provider"></select>
+    <div id="customBox" style="display:none">
+      <label>XYZ URL template ({z} {x} {y}, optional {s})</label>
+      <input id="customUrl" placeholder="https://example.org/{z}/{x}/{y}.png">
+      <div class="row">
+        <div><label>Max native zoom</label><input id="customMax" type="number" value="18" min="1" max="22"></div>
+        <div><label>Kind</label><select id="customKind"><option value="aerial">aerial</option><option value="map">map</option></select></div>
+      </div>
+      <label>Licence (name)</label><input id="customLicense" placeholder="e.g. CC BY 4.0">
+      <label>Licence / terms URL</label><input id="customLicenseUrl">
+      <label>Attribution</label><input id="customAttrib">
+    </div>
+    <label class="check only-render"><input type="checkbox" id="labels">Add place/boundary labels (Esri reference overlay)</label>
+    <details id="attribBox"><summary>Attribution &amp; licence</summary><div class="info" id="attrib"></div></details>
+    <div class="warn" id="sameSource" style="display:none">Same source as the reference tiles (Bayern DOP/map): only for development or control cases, not for blind cross-source validation.</div>
+    <div class="warn" id="osmWarn" style="display:none">OpenStreetMap's tile servers need an HTTP Referer: works only when the tool runs via <code>uv run maplocate capture</code>. Light, interactive use only (OSM tile usage policy).</div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Position</legend>
+    <div class="row">
+      <div><label>Latitude</label><input id="lat" type="number" step="0.00001" value="48.13743"></div>
+      <div><label>Longitude</label><input id="lon" type="number" step="0.00001" value="11.57549"></div>
+    </div>
+    <div class="hint only-render">The fragment is centered on the map center (red cross). Pan the map or type coordinates.</div>
+    <div class="hint only-shot">Approximate position of the screenshot: from the map link below, typed coordinates, or a click on the map (before point pairs are started).</div>
+  </fieldset>
+
+  <fieldset class="only-render">
+    <legend>Fragment</legend>
+    <div class="row">
+      <div><label>Width (px)</label><input id="W" type="number" value="500" min="32" max="4000"></div>
+      <div><label>Height (px)</label><input id="H" type="number" value="488" min="32" max="4000"></div>
+    </div>
+    <div class="info" id="viewInfo"></div>
+    <div class="row">
+      <button class="sec" id="btnUseView" type="button" title="Source zoom := map view zoom, display scaling := this screen's scaling">Use map view zoom + my screen</button>
+      <label class="check" style="margin-top:6px"><input type="checkbox" id="syncZoom">Keep in sync</label>
+    </div>
+    <div class="row">
+      <div><label>Source zoom (fractional ok)</label><input id="zoom" type="number" value="14" step="0.05" min="5" max="21"></div>
+      <div><label>Display scaling (device pixel ratio)</label>
+        <select id="dpr"><option>1</option><option>1.25</option><option selected>1.5</option><option>1.75</option><option>2</option><option>2.5</option><option>3</option></select></div>
+    </div>
+    <label>Rotation (° CCW, map → fragment)</label>
+    <div class="row"><input id="angleRange" type="range" min="0" max="359.5" step="0.5" value="178.5"><input id="angle" type="number" step="0.5" value="178.5"></div>
+    <label class="check"><input type="checkbox" id="mirror">Mirror (horizontal flip after rotation)</label>
+    <div class="row">
+      <div><label>Image format</label><select id="fmt"><option value="png">PNG (lossless)</option><option value="jpeg">JPEG</option></select></div>
+      <div><label>JPEG quality</label><input id="jpq" type="number" value="0.85" step="0.05" min="0.3" max="1"></div>
+    </div>
+    <div class="info" id="fragInfo"></div>
+    <div class="badge" id="fragBadge"></div>
+    <button class="act" id="btnRender" type="button">Render fragment</button>
+  </fieldset>
+
+  <fieldset class="only-shot">
+    <legend>Screenshot</legend>
+    <label>Screenshot file (re-encoded as PNG; EXIF/GPS metadata is dropped)</label>
+    <input id="shotFile" type="file" accept="image/*">
+    <div class="row">
+      <div><label>Source</label><select id="shotSource"></select></div>
+      <div><label>Kind</label><select id="shotKind"><option value="aerial">aerial / satellite</option><option value="map">map</option></select></div>
+    </div>
+    <label>Attribution text shown on the screenshot</label>
+    <input id="shotAttrib" placeholder="e.g. Bilder © 2025 Airbus, Maxar · Kartendaten © 2025 Google">
+    <label>Map link of the view (optional)</label>
+    <input id="shotLink" placeholder="Google / Bing / OSM / Apple link, or &quot;48.13743, 11.57549&quot;">
+    <div class="info" id="linkInfo"></div>
+  </fieldset>
+
+  <fieldset class="only-shot">
+    <legend>Registration</legend>
+    <div class="row">
+      <div><label>Screenshot zoom (if known)</label><input id="shotZoom" type="number" step="0.25" min="5" max="21" placeholder="unknown"></div>
+      <div><label>Display scaling</label><select id="shotDpr"><option>1</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option><option>2.5</option><option>3</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Rotation hint (°; north-up = 0)</label><input id="shotAngle" type="number" step="1" value="0" placeholder="unknown"></div>
+      <div><label>Mirrored</label><select id="shotMirrorMode"><option value="no">no</option><option value="yes">yes</option><option value="both">unknown (try both)</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Search radius (m)</label><input id="shotRadius" type="number" value="1500" step="250" min="250"></div>
+      <div><label>Scale hint from</label><input id="hintSource" disabled value="–"></div>
+    </div>
+    <div class="badge" id="hintBadge"></div>
+    <button class="act" id="btnAuto" type="button" disabled>Auto-register (maplocate)</button>
+    <div class="hint">Searches the Bavarian reference tiles around the approximate position. Without a zoom hint it searches scales 0.5–2.0 vs z15 (≈ 1–10 s); a Google link's m-value is not used as a hint.</div>
+    <details id="manualBox">
+      <summary>Manual point pairs (fallback)</summary>
+      <div class="hint">Click a distinctive point on the screenshot (right), then the same point on the map (left). 3–6 well-spread points; 2 is the minimum. Manual pairs replace an automatic result.</div>
+      <div class="pairs" id="pairs"></div>
+      <button class="sec" id="btnUndo" type="button">Remove last point</button>
+    </details>
+    <div class="info" id="fitInfo"></div>
+    <div class="badge" id="fitBadge"></div>
+    <button class="sec" id="btnVerify" type="button" disabled>Verify: render the map at the fitted pose (blend slider)</button>
+    <label class="check"><input type="checkbox" id="verified">Overlay checked visually: the fit is correct</label>
+  </fieldset>
+
+  <fieldset class="only-shot">
+    <legend>Output fragment</legend>
+    <div class="row">
+      <div><label>Rotate (° CCW)</label><input id="outRot" type="number" step="0.5" value="0"></div>
+      <div><label class="check" style="margin-top:22px"><input type="checkbox" id="outMirror">Mirror</label></div>
+    </div>
+    <div class="hint">Optional: turns the registered screenshot into a rotated/mirrored validation fragment; the ground truth is computed exactly. Rotations other than multiples of 90° are cropped to the largest inscribed rectangle of the same aspect ratio.</div>
+    <div class="info" id="outInfo"></div>
+    <div class="badge" id="outBadge"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Case metadata</legend>
+    <div class="row">
+      <div><label>Round</label><input id="round" value="r0"></div>
+      <div><label>Case id</label><div style="display:flex;gap:4px"><input id="caseId"><button class="sec" style="width:auto;margin:0" id="btnNewId" type="button" title="New random id">↻</button></div></div>
+    </div>
+    <label>Source name (as you would describe it)</label><input id="sourceName">
+    <div class="row">
+      <div><label>Imagery date (if known)</label><input id="imgDate" placeholder="e.g. 2021-06"></div>
+      <div><label>Season</label><select id="season"><option value="">unknown</option><option>spring</option><option>summer</option><option>autumn</option><option>winter</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Land cover</label><select id="cover"><option value="">-</option><option>fields</option><option>forest</option><option>settlement</option><option>mixed</option><option>alpine</option><option>water</option></select></div>
+      <div><label>Overlays <span class="only-render">(from the labels checkbox)</span></label><select id="overlays"><option value="none">none</option><option value="labels">labels</option><option value="roads">roads</option><option value="labels+roads">labels+roads</option><option value="markers">markers</option></select></div>
+    </div>
+    <label class="only-shot">Capture details (app/browser, zoom, display scaling, resized?)</label>
+    <input class="only-shot" id="captureNotes" placeholder="e.g. Google Maps web, zoom 16, 125 %, not resized">
+    <label>Notes</label><textarea id="notes" rows="2"></textarea>
+    <label class="check"><input type="checkbox" id="decoy">Decoy (outside Bavaria; correct answer is "not found")</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Export</legend>
+    <button class="act" id="btnAdd" type="button" disabled>Add case to round (downloads image + GT JSON)</button>
+    <button class="sec" id="btnSave" type="button" disabled>Download only (not added to the round)</button>
+    <div class="info" id="roundInfo"></div>
+    <div class="info" id="roundSummary"></div>
+    <button class="sec" id="btnExport" type="button">Export round: manifest.toml + GT bundle + SHA-256</button>
+    <button class="sec" id="btnImport" type="button" title="After 'maplocate gt correct|remove': load the corrected bundle, so a later export keeps the corrections">Import round: a corrected gt_*.json bundle</button>
+    <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+    <button class="sec danger" id="btnClear" type="button">Clear round list</button>
+    <div class="hint">Give the tool only the images and <code>manifest_*.toml</code>. Keep the GT JSON files and the bundle to yourself until the predictions are frozen; send the SHA-256 beforehand if you want a commitment.</div>
+  </fieldset>
+</aside>
+
+<main>
+  <div id="mapWrap"><div id="map"></div><div class="cross only-render"></div></div>
+  <div class="pane">
+    <div class="pane-head">
+      <span id="paneTitle">Rendered fragment</span>
+      <span class="only-shot zoombar" title="Mouse wheel: zoom at the cursor · drag: pan · click: set a point">
+        <button type="button" id="zOut">−</button><span id="zLevel">fit</span><button type="button" id="zIn">+</button>
+        <button type="button" id="zFit">Fit</button><button type="button" id="z1">1:1</button>
+      </span>
+      <span class="only-shot" id="blendBox" style="display:none">Blend <input id="blend" type="range" min="0" max="1" step="0.05" value="0.5" style="width:120px"></span>
+    </div>
+    <div class="pane-body">
+      <canvas id="preview" class="only-render" width="1" height="1"></canvas>
+      <div id="shotWrap" class="only-shot"><canvas id="shot" width="1" height="1"></canvas><svg id="shotMarks" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    </div>
+  </div>
+</main>
+</div>
+<pre id="auto-out" hidden></pre>
+
+<script>
+"use strict";
+const G = window.MMGeo;
+const $ = (id) => document.getElementById(id);
+
+// ---------------------------------------------------------------- providers and licences
+// Licence entries are informational and must be checked by the user (checked: false).
+const LIC = {
+  esri: { name: "Esri terms of use (World Imagery basemap); attribution required", url: "https://www.esri.com/en-us/legal/terms/full-master-agreement",
+    item: "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9", checked: false },
+  eox: { name: "CC BY-NC-SA 4.0 (Sentinel-2 cloudless)", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", terms: "https://s2maps.eu", checked: false },
+  osm: { name: "OpenStreetMap: data ODbL 1.0, map tiles CC BY-SA 2.0", url: "https://www.openstreetmap.org/copyright",
+    terms: "https://operations.osmfoundation.org/policies/tiles/", checked: false },
+  otm: { name: "OpenTopoMap: map style CC BY-SA 3.0, data ODbL (OpenStreetMap), SRTM", url: "https://opentopomap.org/about", checked: false },
+  bayern: { name: "Bavarian open geodata, CC BY 4.0 (to be verified)", url: "https://geodaten.bayern.de/opengeodata/", checked: false },
+};
+const PROVIDERS = {
+  esri: { name: "Esri World Imagery", kind: "aerial", max: 19, license: LIC.esri,
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    attribution: "Esri, Maxar, Earthstar Geographics, and the GIS User Community" },
+  eox: { name: "EOX Sentinel-2 cloudless 2023 (10 m)", kind: "aerial", max: 14, license: LIC.eox,
+    url: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2023_3857/default/g/{z}/{y}/{x}.jpg",
+    attribution: "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2023)" },
+  osm: { name: "OpenStreetMap standard", kind: "map", max: 19, license: LIC.osm, needsReferer: true,
+    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: "© OpenStreetMap contributors" },
+  otm: { name: "OpenTopoMap", kind: "map", max: 17, sub: ["a", "b", "c"], license: LIC.otm,
+    url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+    attribution: "© OpenStreetMap contributors, SRTM | style © OpenTopoMap (CC-BY-SA)" },
+  bydop: { name: "Bayern DOP (same source as reference)", kind: "aerial", max: 19, same: true, license: LIC.bayern,
+    url: "https://wmtsod7.bayernwolke.de/wmts/by_dop/smerc/{z}/{x}/{y}",
+    attribution: "Datenquelle: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de" },
+  bykarte: { name: "Bayern amtliche Karte (same source as reference)", kind: "map", max: 19, same: true, license: LIC.bayern,
+    url: "https://wmtsod7.bayernwolke.de/wmts/by_amtl_karte/smerc/{z}/{x}/{y}",
+    attribution: "Datenquelle: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de" },
+  custom: { name: "Custom XYZ template…", kind: "aerial", max: 18, url: "", attribution: "" },
+};
+const LABELS = { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+  attribution: "Esri reference labels (World Boundaries and Places)", max: 19, license: LIC.esri };
+// Screenshot sources: terms under which the user took the screenshot (informational, to be checked).
+const SHOT_SOURCES = {
+  google_maps: { name: "Google Maps (satellite)", license: { name: "Google Maps/Earth terms; screenshot use per Google's Geo Guidelines (keep attribution)",
+    url: "https://about.google/brand-resource-center/products-and-services/geo-guidelines/", checked: false } },
+  google_earth: { name: "Google Earth", license: { name: "Google Maps/Earth terms; screenshot use per Google's Geo Guidelines (keep attribution)",
+    url: "https://about.google/brand-resource-center/products-and-services/geo-guidelines/", checked: false } },
+  apple: { name: "Apple Maps (satellite)", license: { name: "Apple Maps terms (check Apple's terms for screenshot use)", url: null, checked: false } },
+  bing: { name: "Bing Maps (aerial)", license: { name: "Microsoft Bing Maps terms (check terms for screenshot use)", url: null, checked: false } },
+  esri: { name: "Esri / ArcGIS imagery", license: LIC.esri },
+  mapbox: { name: "Mapbox Satellite", license: { name: "Mapbox terms of service", url: "https://www.mapbox.com/legal/tos", checked: false } },
+  other: { name: "Other", license: { name: "(enter in notes)", url: null, checked: false } },
+};
+const LAYER_OF_KIND = { aerial: "by_dop", map: "by_amtl_karte" };
+
+function provider() {
+  const key = $("provider").value, p = { key, ...PROVIDERS[key] };
+  if (key === "custom") {
+    p.url = $("customUrl").value.trim();
+    p.max = +$("customMax").value || 18;
+    p.kind = $("customKind").value;
+    p.attribution = $("customAttrib").value.trim();
+    p.license = { name: $("customLicense").value.trim() || "(not given)", url: $("customLicenseUrl").value.trim() || null, checked: false };
+  }
+  return p;
+}
+function tileUrl(tpl, z, x, y, sub) {
+  const s = sub ? sub[(x + y) % sub.length] : "";
+  return tpl.replace("{z}", z).replace("{x}", x).replace("{y}", y).replace("{s}", s);
+}
+const isFile = location.protocol === "file:";
+
+// ---------------------------------------------------------------- map
+const map = L.map("map", { zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 120 }).setView([48.13743, 11.57549], 14);
+let baseLayer = null, labelLayer = null;
+L.control.scale({ imperial: false, maxWidth: 150 }).addTo(map);
+const footprint = L.polygon([], { color: "#e5484d", weight: 2, fill: false }).addTo(map);
+/** Live info about the map widget: zoom, resolution per CSS px and per device px, equivalent scale vs z15. */
+function updateViewInfo() {
+  const z = map.getZoom(), lat = map.getCenter().lat, dpr = window.devicePixelRatio || 1;
+  const mCss = G.metersPerWorldPx(lat, z);
+  $("viewInfo").textContent = `map view: zoom ${z.toFixed(2)} · ${mCss.toFixed(2)} m per CSS px\n` +
+    `this screen: ${Math.round(dpr * 100)} % → ${(mCss / dpr).toFixed(2)} m per screen px (scale vs z15 ${(Math.pow(2, 15 - z) / dpr).toFixed(3)})`;
+}
+function useViewZoom() {
+  const dpr = window.devicePixelRatio || 1;
+  $("zoom").value = map.getZoom();
+  const v = String(+dpr.toFixed(3));
+  if (![...$("dpr").options].some((o) => o.value === v)) $("dpr").add(new Option(v, v));
+  $("dpr").value = v;
+  invalidateRender(); updateInfo();
+}
+const approxMarker = L.circleMarker([0, 0], { radius: 7, color: "#e5484d", weight: 2, fillOpacity: 0.2 });
+function setLayers() {
+  const p = provider();
+  if (baseLayer) map.removeLayer(baseLayer);
+  baseLayer = null;
+  if (p.url) {
+    baseLayer = L.tileLayer(p.url, { maxNativeZoom: p.max, maxZoom: 21, subdomains: p.sub || "abc", attribution: p.attribution, crossOrigin: true });
+    baseLayer.addTo(map);
+  }
+  if (labelLayer) { map.removeLayer(labelLayer); labelLayer = null; }
+  const labels = state.mode === "render" && $("labels").checked;
+  if (labels) labelLayer = L.tileLayer(LABELS.url, { maxNativeZoom: LABELS.max, maxZoom: 21, crossOrigin: true }).addTo(map);
+  $("customBox").style.display = p.key === "custom" ? "" : "none";
+  const lic = p.license ? `\nLicence: ${p.license.name}${p.license.url ? "\n  " + p.license.url : ""}` : "";
+  $("attrib").textContent = "Attribution: " + (p.attribution || "–") + (labels ? "; " + LABELS.attribution : "") + lic +
+    "\nUse within the provider's terms (light, interactive use); licence data is informational — check it.";
+  $("sameSource").style.display = p.same && state.mode === "render" ? "" : "none";
+  $("osmWarn").style.display = p.needsReferer && isFile ? "" : "none";
+  if (state.mode === "render" && !$("sourceName").dataset.touched) $("sourceName").value = p.name;
+  syncOverlays();
+  updateInfo();
+}
+/** Render mode: overlays follow the labels checkbox (locked). Screenshot mode: set by the user; a value
+ *  carried over from render mode is reset to "none" (a stale "labels" used to stick). */
+function syncOverlays() {
+  const sel = $("overlays");
+  if (state.mode === "render") {
+    sel.value = $("labels").checked ? "labels" : "none";
+    sel.disabled = true; sel.dataset.auto = "1";
+  } else {
+    if (sel.dataset.auto) sel.value = "none";
+    sel.disabled = false; sel.dataset.auto = "";
+  }
+}
+
+// ---------------------------------------------------------------- state
+const state = { mode: "render", rendered: null, shot: null, pairs: [], fit: null, verify: null, server: false, link: null };
+let renderToken = 0;
+
+function chooseTileZoom(z, dpr, max) {
+  return Math.max(0, Math.min(max, Math.ceil(z + Math.log2(dpr) - 1e-9)));
+}
+function renderPose() {
+  const p = provider();
+  const z = +$("zoom").value, dpr = +$("dpr").value;
+  const zw = chooseTileZoom(z, dpr, p.max);
+  return G.poseFromView(+$("lon").value, +$("lat").value, z, dpr, zw, +$("angle").value, $("mirror").checked, +$("W").value, +$("H").value);
+}
+function poseAtZoom(pose, zt) {
+  const f = Math.pow(2, zt - pose.zw);
+  return { ...pose, cx: pose.cx * f, cy: pose.cy * f, s: pose.s * f, zw: zt };
+}
+function drawFootprint(pose) {
+  if (!pose) { footprint.setLatLngs([]); return; }
+  const c = G.describe(pose).corners;
+  footprint.setLatLngs([c.tl, c.tr, c.br, c.bl].map((q) => [q.lat, q.lon]));
+}
+// Scale range the search covers (z15 px per fragment px): the coarse scales lo..hi of the engine 'hybrid' and the
+// refinement's reach +-fine. The server serves the current one (/api/matcher, capture_server.matcher_range); this
+// built-in copy is the fallback for file:// and must equal it (tests/test_capture.py checks).
+const MATCHER_SCALES = { engine: "hybrid", version: 6, lo: 0.6, hi: 1.6, fine: 0.1 };
+let matcherScales = { ...MATCHER_SCALES, source: "built-in" };
+function rangeText() {
+  const r = matcherScales;
+  return `${r.lo.toFixed(2)}–${r.hi.toFixed(2)} (${r.engine} v${r.version}${r.source === "built-in" ? ", built-in" : ""})`;
+}
+/** Short label of a scale's group: "in range", "edge", "finer ×1.40", "coarser ×1.20". */
+function scaleLabel(s) {
+  const g = G.scaleGroup(s, matcherScales);
+  return g.group === "in" ? "in range" : g.group === "edge" ? "edge" : `${g.group} ×${g.factor.toFixed(2)}`;
+}
+/** Zoom hint for a scale outside the range: "zoom out 1 level → 0.80". */
+function zoomText(s) {
+  const z = G.zoomToRange(s, matcherScales);
+  if (!z || z.levels === 0) return "";
+  return `zoom ${z.levels > 0 ? "out" : "in"} ${Math.abs(z.levels)} level${Math.abs(z.levels) > 1 ? "s" : ""} → ${z.scale.toFixed(2)}`;
+}
+function matcherRange(s) {
+  const g = G.scaleGroup(s, matcherScales).group;
+  const what = g === "in" ? "searched" : g === "edge" ? `only reached by the refinement (±${matcherScales.fine})` : "not searched";
+  return `${scaleLabel(s)}: ${what}; range ${rangeText()}`;
+}
+/** The colored scale badge of a case (estimate: from the zoom hint, before registration). */
+function setBadge(id, s, estimate = false) {
+  const el = $(id);
+  if (s == null || !isFinite(s)) { el.textContent = ""; el.className = "badge"; return; }
+  const g = G.scaleGroup(s, matcherScales).group;
+  const z = g === "in" ? "" : zoomText(s);
+  el.className = `badge ${g === "in" ? "in" : g === "edge" ? "edge" : "out"}${estimate ? " estimate" : ""}`;
+  el.textContent = `${estimate ? "estimate: " : ""}scale ${s.toFixed(2)} — ${scaleLabel(s)}${z ? " (" + z + ")" : ""}`;
+  el.title = `matcher scale range ${rangeText()}, refinement ±${matcherScales.fine}`;
+}
+function fmtPose(d) {
+  return `center  ${d.center.lat.toFixed(6)}, ${d.center.lon.toFixed(6)}\n` +
+    `angle   ${d.angle_deg.toFixed(2)}° CCW   mirrored ${d.mirrored}\n` +
+    `ground  ${d.m_per_px.toFixed(3)} m/px   scale vs z15 ${d.scale_z15.toFixed(4)}\n` +
+    `matcher ${matcherRange(d.scale_z15)}`;
+}
+function updateInfo() {
+  if (state.mode !== "render") return;
+  const pose = renderPose(), d = G.describe(pose), p = provider();
+  let txt = fmtPose(d) + `\nextent  ${(pose.W * d.m_per_px / 1000).toFixed(2)} × ${(pose.H * d.m_per_px / 1000).toFixed(2)} km`;
+  txt += `\ntiles   zoom ${pose.zw} (source px per output px ${pose.s.toFixed(2)})`;
+  if (pose.s < 1) txt += `\n⚠ provider max zoom ${p.max}: image is upsampled`;
+  $("fragInfo").textContent = txt;
+  setBadge("fragBadge", d.scale_z15);
+  drawFootprint(pose);
+}
+
+// ---------------------------------------------------------------- rendering
+function loadImage(url) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+async function loadAll(urls, limit = 6) {
+  const out = new Array(urls.length);
+  let i = 0;
+  async function worker() { while (i < urls.length) { const k = i++; out[k] = await loadImage(urls[k]); } }
+  await Promise.all(Array.from({ length: Math.min(limit, urls.length) }, worker));
+  return out;
+}
+/** Render the provider at ``pose`` (pose.zw = tile zoom). Returns {canvas, tiles, failed}. */
+async function renderAt(pose, p, withLabels) {
+  const pts = [[0, 0], [pose.W, 0], [pose.W, pose.H], [0, pose.H]].map(([u, v]) => G.fragToWorld(u, v, pose));
+  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+  const n = Math.pow(2, pose.zw);
+  const tx0 = Math.max(0, Math.floor(Math.min(...xs) / 256) - 1), tx1 = Math.min(n - 1, Math.floor(Math.max(...xs) / 256) + 1);
+  const ty0 = Math.max(0, Math.floor(Math.min(...ys) / 256) - 1), ty1 = Math.min(n - 1, Math.floor(Math.max(...ys) / 256) + 1);
+  const nt = (tx1 - tx0 + 1) * (ty1 - ty0 + 1);
+  if (nt > 900) throw new Error(`Too many tiles (${nt}); reduce the size or the zoom.`);
+  const coords = [];
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) coords.push([tx, ty]);
+  setStatus(`loading ${nt} tiles…`);
+  const base = await loadAll(coords.map(([x, y]) => tileUrl(p.url, pose.zw, x, y, p.sub)));
+  const lab = withLabels ? await loadAll(coords.map(([x, y]) => tileUrl(LABELS.url, Math.min(pose.zw, LABELS.max), x, y))) : [];
+  const mosaic = document.createElement("canvas");
+  mosaic.width = (tx1 - tx0 + 1) * 256; mosaic.height = (ty1 - ty0 + 1) * 256;
+  const mc = mosaic.getContext("2d");
+  mc.fillStyle = "#000"; mc.fillRect(0, 0, mosaic.width, mosaic.height);
+  let failed = 0;
+  coords.forEach(([x, y], k) => {
+    if (base[k]) mc.drawImage(base[k], (x - tx0) * 256, (y - ty0) * 256, 256, 256); else failed++;
+    if (lab[k]) mc.drawImage(lab[k], (x - tx0) * 256, (y - ty0) * 256, 256, 256);
+  });
+  const out = document.createElement("canvas");
+  out.width = pose.W; out.height = pose.H;
+  const oc = out.getContext("2d");
+  oc.fillStyle = "#000"; oc.fillRect(0, 0, pose.W, pose.H);
+  oc.imageSmoothingEnabled = true; oc.imageSmoothingQuality = "high";
+  oc.setTransform(...G.canvasTransform(pose, tx0 * 256, ty0 * 256));
+  oc.drawImage(mosaic, 0, 0);
+  oc.setTransform(1, 0, 0, 1, 0, 0);
+  return { canvas: out, tiles: nt, failed };
+}
+function showCanvas(target, src) {
+  target.width = src.width; target.height = src.height;
+  target.getContext("2d").drawImage(src, 0, 0);
+}
+async function doRender() {
+  const p = provider();
+  if (!p.url) { setStatus("No URL template"); return null; }
+  const pose = renderPose(), token = ++renderToken;
+  $("btnRender").disabled = true;
+  try {
+    const r = await renderAt(pose, p, $("labels").checked);
+    if (token !== renderToken) return null;
+    showCanvas($("preview"), r.canvas);
+    state.rendered = { pose, canvas: r.canvas, provider: p, labels: $("labels").checked, failed: r.failed };
+    let msg = r.failed ? `${r.failed} of ${r.tiles} tiles failed (black)` : `rendered from ${r.tiles} tiles`;
+    if (r.failed && p.needsReferer && isFile) msg += " — OSM needs the local server (uv run maplocate capture)";
+    setStatus(msg);
+    updateButtons();
+    return state.rendered;
+  } catch (e) {
+    setStatus("Error: " + e.message);
+    return null;
+  } finally { $("btnRender").disabled = false; }
+}
+
+// ---------------------------------------------------------------- screenshot: loading, link, hints
+function loadShot(file) {
+  const fr = new FileReader();
+  fr.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      c.getContext("2d").drawImage(img, 0, 0);
+      state.shot = { canvas: c, name: file.name };
+      state.pairs = []; state.fit = null; state.verify = null; $("verified").checked = false;
+      $("overlays").value = "none"; // per-case field: start each screenshot from "none"
+      shotZoom = null; applyShotZoom();
+      redrawShot(); refreshPairs(); updateHintSource();
+      setStatus(`screenshot ${c.width}×${c.height}`);
+    };
+    img.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+function applyLink() {
+  const L0 = G.parseMapLink($("shotLink").value);
+  state.link = L0;
+  if (!L0) { $("linkInfo").textContent = $("shotLink").value.trim() ? "Not recognized (supported: Google, OSM, Bing, Apple links or \"lat, lon\")." : ""; updateHintSource(); return; }
+  $("lat").value = L0.lat.toFixed(6); $("lon").value = L0.lon.toFixed(6);
+  if (L0.zoom) $("shotZoom").value = L0.zoom;
+  if (L0.heading !== undefined) $("shotAngle").value = L0.heading;
+  const parts = [`${L0.source}: ${L0.lat.toFixed(5)}, ${L0.lon.toFixed(5)}`];
+  if (L0.zoom) parts.push(`zoom ${L0.zoom}`);
+  if (L0.meters) parts.push(`${L0.meters} m (window height; not used as a scale hint)`);
+  if (L0.heading !== undefined) parts.push(`heading ${L0.heading}° → rotation hint`);
+  let txt = parts.join(" · ");
+  if (L0.tilt) txt += `\n⚠ tilted view (${L0.tilt}°): perspective is not supported — use a flat (2D, 0°) view`;
+  $("linkInfo").textContent = txt;
+  map.setView([L0.lat, L0.lon], L0.zoom ? Math.min(19, L0.zoom) : map.getZoom());
+  showApprox();
+  updateHintSource();
+}
+function showApprox() {
+  if (state.mode !== "shot") { map.removeLayer(approxMarker); return; }
+  approxMarker.setLatLng([+$("lat").value, +$("lon").value]).addTo(map);
+}
+/**
+ * Scale hint relative to z15 and its tolerance, from the zoom field (+ display scaling). Tolerance x2: a wrong display
+ * scaling (100 % vs 150-200 %) must not push the truth out of the search. A Google link's "m" value gives no hint: it
+ * describes the browser window, not the cropped screenshot, and was 2.4-5.9x too coarse on the r0/r1 screenshots,
+ * which made the registration fail; without a hint it found all of them (2026-12-11).
+ */
+function scaleHint() {
+  const dpr = +$("shotDpr").value, z = parseFloat($("shotZoom").value);
+  if (isFinite(z)) return { hint: Math.pow(2, 15 - z) / dpr, tol: 2.0, source: `zoom ${z} @ ${dpr * 100}%` };
+  return null;
+}
+function updateHintSource() {
+  const h = scaleHint();
+  $("hintSource").value = h ? `${h.source}: ${h.hint.toFixed(3)}`
+    : state.link && state.link.meters ? "none: link m-value ignored (wide search)" : "none (wide search)";
+  setBadge("hintBadge", h && !state.fit ? h.hint : null, true);
+  updateButtons();
+}
+
+// ---------------------------------------------------------------- screenshot: drawing, pairs, fits
+function redrawShot() {
+  const cv = $("shot");
+  if (!state.shot) return;
+  const src = state.shot.canvas;
+  cv.width = src.width; cv.height = src.height;
+  const ctx = cv.getContext("2d");
+  if (state.verify) {
+    ctx.drawImage(state.verify, 0, 0);
+    ctx.globalAlpha = 1 - +$("blend").value;
+    ctx.drawImage(src, 0, 0);
+    ctx.globalAlpha = 1;
+  } else ctx.drawImage(src, 0, 0);
+  drawShotMarks();
+}
+/** Point markers as an SVG overlay: crisp at any zoom, constant on-screen size, the exact point stays
+ *  visible (open ring + crosshair with a gap in the middle), number beside it. */
+function drawShotMarks() {
+  const svg = $("shotMarks");
+  if (!state.shot) { svg.innerHTML = ""; return; }
+  const k = 1 / shotDisplayScale(), r = 9 * k;
+  let h = "";
+  state.pairs.forEach((pr, i) => {
+    if (!pr.f) return;
+    const [x, y] = pr.f;
+    let d = "";
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
+      d += `M${x + dx * r * 0.35} ${y + dy * r * 0.35}L${x + dx * r * 1.7} ${y + dy * r * 1.7}`;
+    for (const cls of ["halo", "line"]) h += `<circle class="${cls}" cx="${x}" cy="${y}" r="${r}"/><path class="${cls}" d="${d}"/>`;
+    h += `<text x="${x + r * 1.1}" y="${y - r * 1.1}" font-size="${12 * k}" stroke-width="${3 * k}">${i + 1}</text>`;
+  });
+  svg.innerHTML = h;
+}
+
+// ---------------------------------------------------------------- screenshot: zoom and pan
+let shotZoom = null; // display px per image px; null = fit to the pane
+function shotFitZoom() {
+  const body = $("shot").closest(".pane-body");
+  if (!state.shot || !body.clientWidth) return 1;
+  const { width: w, height: h } = state.shot.canvas;
+  return Math.max(0.02, Math.min((body.clientWidth - 24) / w, (body.clientHeight - 24) / h));
+}
+function shotDisplayScale() { return shotZoom ?? shotFitZoom(); }
+/** Apply the zoom; with an anchor (client x/y), the image point under it stays in place. */
+function applyShotZoom(anchor) {
+  const c = $("shot"), body = c.closest(".pane-body");
+  if (!state.shot) { c.style.width = c.style.height = ""; $("zLevel").textContent = "fit"; return; }
+  const { width: w, height: h } = state.shot.canvas;
+  const before = anchor && c.getBoundingClientRect(), z0 = before ? before.width / w : 1;
+  const z = shotDisplayScale();
+  c.style.width = w * z + "px"; c.style.height = h * z + "px";
+  const svg = $("shotMarks");
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.setAttribute("width", w * z); svg.setAttribute("height", h * z);
+  c.classList.toggle("pixelated", z >= 2);
+  $("zLevel").textContent = shotZoom === null ? `fit ${Math.round(z * 100)}%` : `${Math.round(z * 100)}%`;
+  if (before) {
+    const u = (anchor.x - before.left) / z0, v = (anchor.y - before.top) / z0, after = c.getBoundingClientRect();
+    body.scrollLeft += after.left + u * z - anchor.x;
+    body.scrollTop += after.top + v * z - anchor.y;
+  }
+  redrawShot();
+}
+function zoomShotBy(f, anchor) {
+  shotZoom = Math.max(0.05, Math.min(16, shotDisplayScale() * f));
+  applyShotZoom(anchor);
+}
+const pairMarkers = [];
+function refreshPairs() {
+  pairMarkers.forEach((m) => map.removeLayer(m)); pairMarkers.length = 0;
+  const box = $("pairs"); box.innerHTML = "";
+  state.pairs.forEach((pr, i) => {
+    const row = document.createElement("div");
+    const fTxt = pr.f ? `img ${pr.f[0].toFixed(0)},${pr.f[1].toFixed(0)}` : "img –";
+    let wTxt = "map –";
+    if (pr.w) {
+      const [lo, la] = G.worldToLonLat(pr.w[0], pr.w[1], 20);
+      wTxt = `map ${la.toFixed(5)},${lo.toFixed(5)}`;
+      const mk = L.marker([la, lo], { draggable: true, title: "drag to correct",
+        icon: L.divIcon({ className: "pin", html: `<span>${i + 1}</span>`, iconSize: [20, 20] }) });
+      mk.on("dragend", () => { const ll = mk.getLatLng(); pr.w = G.lonLatToWorld(ll.lng, ll.lat, 20); state.verify = null; refreshPairs(); });
+      pairMarkers.push(mk.addTo(map));
+    }
+    row.innerHTML = `<span>${i + 1}: ${fTxt} → ${wTxt}</span>`;
+    const del = document.createElement("button"); del.textContent = "✕"; del.title = "remove";
+    del.onclick = () => { state.pairs.splice(i, 1); state.verify = null; refreshPairs(); };
+    row.appendChild(del); box.appendChild(row);
+  });
+  solveManual(); redrawShot();
+}
+function setFit(fit) {
+  state.fit = fit;
+  state.verify = null; $("blendBox").style.display = "none"; $("verified").checked = false;
+  showFit();
+  if (!fit) { drawFootprint(null); updateButtons(); updateOutInfo(); return; }
+  const d = G.describe(fit.pose);
+  $("lat").value = d.center.lat.toFixed(6); $("lon").value = d.center.lon.toFixed(6);
+  drawFootprint(fit.pose); showApprox(); updateButtons(); updateOutInfo();
+}
+/** The registration result and its scale badge (also redrawn when the server's scale range arrives). */
+function showFit() {
+  const fit = state.fit;
+  setBadge("fitBadge", fit ? G.describe(fit.pose).scale_z15 : null);
+  updateHintSource();
+  if (!fit) { $("fitInfo").textContent = state.shot ? "No fit yet." : "Load a screenshot first."; return; }
+  const d = G.describe(fit.pose), W = fit.pose.W, H = fit.pose.H;
+  let txt = `method  ${fit.method}\n` + fmtPose(d) + `\nextent  ${(W * d.m_per_px / 1000).toFixed(2)} × ${(H * d.m_per_px / 1000).toFixed(2)} km`;
+  if (fit.method === "manual") {
+    txt += `\nfit     ${fit.pairs} pairs, RMS residual ${fit.rms_m.toFixed(1)} m (${(fit.rms_m / d.m_per_px).toFixed(1)} px)`;
+    if (fit.pairs === 2) txt += "\n⚠ 2 pairs fit exactly; add more to see the residual";
+  } else {
+    txt += `\nmatch   score ${fit.auto.score.toFixed(3)}  margin ${fit.auto.margin.toFixed(3)}  (${fit.auto.elapsed_s.toFixed(1)} s, z${fit.auto.zoom}, ${fit.auto.window_tiles}² tiles)`;
+    // r0/r1 screenshots: wrong registrations had margins <= 0.05, correct ones >= 0.15
+    if (fit.auto.score < 0.3 || fit.auto.margin < 0.1) txt += "\n⚠ uncertain result: verify carefully, or use manual point pairs";
+  }
+  $("fitInfo").textContent = txt;
+}
+function solveManual() {
+  const done = state.pairs.filter((p) => p.f && p.w);
+  if (!state.shot) { setFit(null); return; }
+  if (done.length < 2) {
+    if (state.fit && state.fit.method === "manual") setFit(null);
+    else if (!state.fit) $("fitInfo").textContent = `${done.length} complete pair(s) — or use Auto-register.`;
+    return;
+  }
+  const W = state.shot.canvas.width, H = state.shot.canvas.height;
+  const pose = G.poseFromPairs(done, W, H, $("shotMirrorMode").value === "yes", 20);
+  if (!pose) return;
+  const d = G.describe(pose);
+  setFit({ method: "manual", pose, pairs: done.length, rms_m: pose.rms_world_px * G.metersPerWorldPx(d.center.lat, 20) });
+}
+async function doAuto() {
+  if (!state.shot) { setStatus("load a screenshot first"); return; }
+  const h = scaleHint();
+  const angleTxt = $("shotAngle").value.trim();
+  const req = {
+    image: state.shot.canvas.toDataURL("image/png"),
+    lat: +$("lat").value, lon: +$("lon").value,
+    layer: LAYER_OF_KIND[$("shotKind").value],
+    scale_hint_z15: h ? h.hint : null, scale_tolerance: h ? h.tol : null,
+    angle_hint: angleTxt === "" ? null : +angleTxt,
+    mirrored: { no: false, yes: true, both: "both" }[$("shotMirrorMode").value],
+    search_radius_m: +$("shotRadius").value || 1500,
+  };
+  $("btnAuto").disabled = true;
+  setStatus("registering… (matching against the Bavarian reference tiles)");
+  try {
+    const resp = await fetch("/api/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req) });
+    const r = await resp.json();
+    if (!r.ok) { setStatus("Auto-registration failed: " + (r.message || resp.status)); return; }
+    const W = state.shot.canvas.width, H = state.shot.canvas.height;
+    const pose = { cx: r.cx, cy: r.cy, zw: r.zoom, s: r.s, angle: r.angle, mirrored: r.mirrored, W, H };
+    state.pairs = []; refreshPairs();
+    setFit({ method: "auto", pose, auto: r, request: { ...req, image: undefined } });
+    setStatus(`auto-registered: score ${r.score.toFixed(3)} — please verify with the overlay`);
+  } catch (e) { setStatus("Error: " + e.message); }
+  finally { updateButtons(); }
+}
+async function doVerify() {
+  if (!state.fit) return;
+  const p = provider();
+  const pose0 = state.fit.pose;
+  const zt = Math.max(0, Math.min(p.max, Math.ceil(pose0.zw - Math.log2(pose0.s) - 1e-9)));
+  try {
+    const r = await renderAt(poseAtZoom(pose0, zt), p, false);
+    state.verify = r.canvas;
+    $("blendBox").style.display = "";
+    redrawShot();
+    setStatus("verification overlay: move the blend slider, then tick 'Overlay checked visually'");
+  } catch (e) { setStatus("Error: " + e.message); }
+}
+
+// ---------------------------------------------------------------- screenshot: output transform
+function outputSpec() {
+  if (!state.shot) return null;
+  const W = state.shot.canvas.width, H = state.shot.canvas.height;
+  const rot = +$("outRot").value || 0, mir = $("outMirror").checked;
+  const [Wo, Ho] = G.rotatedOutputSize(W, H, rot);
+  return { W, H, rot, mir, Wo, Ho, identity: rot % 360 === 0 && !mir };
+}
+function updateOutInfo() {
+  const o = outputSpec();
+  if (!o) { $("outInfo").textContent = ""; setBadge("outBadge", null); return; }
+  let txt = `output ${o.Wo}×${o.Ho} px` + (o.identity ? " (unchanged screenshot)" : "");
+  const d = state.fit ? G.describe(G.composeOutput(state.fit.pose, o.rot, o.mir, o.Wo, o.Ho)) : null;
+  if (d) txt += "\n" + fmtPose(d);
+  $("outInfo").textContent = txt;
+  setBadge("outBadge", d ? d.scale_z15 : null);
+}
+function outputCanvas(o) {
+  if (o.identity) return state.shot.canvas;
+  const c = document.createElement("canvas");
+  c.width = o.Wo; c.height = o.Ho;
+  const ctx = c.getContext("2d");
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.setTransform(...G.imageTransform(o.W, o.H, o.rot, o.mir, o.Wo, o.Ho));
+  ctx.drawImage(state.shot.canvas, 0, 0);
+  return c;
+}
+
+// ---------------------------------------------------------------- export
+function randomId() {
+  const a = new Uint8Array(4); crypto.getRandomValues(a);
+  return "v" + Array.from(a, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function sha256Hex(data) {
+  if (!(window.crypto && crypto.subtle)) return null;
+  const buf = data instanceof Blob ? await data.arrayBuffer() : new TextEncoder().encode(data);
+  const h = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(h), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+function canvasBlob(canvas, type, q) { return new Promise((res) => canvas.toBlob(res, type, q)); }
+function download(name, blobOrText, type = "application/json") {
+  const blob = blobOrText instanceof Blob ? blobOrText : new Blob([blobOrText], { type });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+async function buildCase() {
+  const id = $("caseId").value.trim() || randomId();
+  let canvas, pose, kind, mode, capture = {}, source, licenses, overlays;
+  let type = "image/png", ext = "png", q;
+  if (state.mode === "render") {
+    if (!state.rendered) throw new Error("render first");
+    const r = state.rendered, p = r.provider;
+    ({ canvas, pose } = r); kind = p.kind; mode = "render";
+    if ($("fmt").value === "jpeg") { type = "image/jpeg"; ext = "jpg"; q = +$("jpq").value; }
+    capture = { source_zoom: +$("zoom").value, device_pixel_ratio: +$("dpr").value, tile_zoom: pose.zw,
+      source_px_per_output_px: pose.s, labels_overlay: r.labels, failed_tiles: r.failed, image_format: ext, jpeg_quality: q ?? null };
+    source = { name: $("sourceName").value, provider: p.key, url_template: p.url, attribution: p.attribution,
+      same_source_as_reference: !!p.same, imagery_date: $("imgDate").value || null };
+    licenses = [{ applies_to: "imagery", provider: p.key, attribution: p.attribution, ...p.license }];
+    if (r.labels) licenses.push({ applies_to: "labels overlay", provider: "esri_reference", attribution: LABELS.attribution, ...LABELS.license });
+    overlays = r.labels ? "labels" : "none"; // the renderer adds nothing else
+  } else {
+    if (!state.fit) throw new Error("register first (auto or ≥ 2 point pairs)");
+    const o = outputSpec(), src = SHOT_SOURCES[$("shotSource").value];
+    canvas = outputCanvas(o);
+    pose = G.composeOutput(state.fit.pose, o.rot, o.mir, o.Wo, o.Ho);
+    kind = $("shotKind").value; mode = "screenshot";
+    const reg = { method: state.fit.method, verified_visually: $("verified").checked, reference_provider: provider().key,
+      screenshot_pose: G.describe(state.fit.pose), screenshot_size: [o.W, o.H] };
+    if (state.fit.method === "manual") {
+      reg.rms_m = state.fit.rms_m;
+      reg.pairs = state.pairs.filter((x) => x.f && x.w).map((x) => {
+        const [lo, la] = G.worldToLonLat(x.w[0], x.w[1], 20);
+        return { px: [+x.f[0].toFixed(2), +x.f[1].toFixed(2)], lat: la, lon: lo }; });
+    } else {
+      const a = state.fit.auto;
+      reg.auto = { score: a.score, margin: a.margin, zoom: a.zoom, window_tiles: a.window_tiles, angles: a.angles, scales: a.scales,
+        elapsed_s: a.elapsed_s, request: state.fit.request };
+    }
+    capture = { original_file: state.shot.name, capture_notes: $("captureNotes").value || null,
+      map_link: $("shotLink").value.trim() || null, parsed_link: state.link,
+      output_transform: { rotation_deg: o.rot, mirrored: o.mir, size: [o.Wo, o.Ho] }, registration: reg };
+    source = { name: $("sourceName").value || src.name, provider: $("shotSource").value, url_template: null,
+      attribution: $("shotAttrib").value.trim() || null, same_source_as_reference: false, imagery_date: $("imgDate").value || null };
+    licenses = [{ applies_to: "imagery (screenshot)", provider: $("shotSource").value, attribution: $("shotAttrib").value.trim() || null, ...src.license }];
+    overlays = $("overlays").value;
+  }
+  const blob = await canvasBlob(canvas, type, q);
+  const d = G.describe(pose);
+  const gt = {
+    schema: "mapmatch-validation-gt/1",
+    round: $("round").value.trim(), case_id: id, image: `${id}.${ext}`,
+    image_sha256: await sha256Hex(blob), image_size: [canvas.width, canvas.height],
+    created: new Date().toISOString(), mode,
+    layer: LAYER_OF_KIND[kind], decoy: $("decoy").checked,
+    source, license: licenses,
+    center: d.center, corners: d.corners,
+    pose: { angle_deg: d.angle_deg, mirrored: d.mirrored, scale_z15: d.scale_z15, m_per_px: d.m_per_px,
+      convention: "angle = CCW rotation (OpenCV sense) turning the north-up map into the image; mirrored = horizontal flip applied after rotation; scale_z15 = Web-Mercator z15 px per image px" },
+    capture,
+    attributes: { land_cover: $("cover").value || null, season: $("season").value || null, overlays, notes: $("notes").value || null },
+  };
+  return { gt, blob };
+}
+async function saveCase(addToRound) {
+  try {
+    if (state.mode === "shot" && !$("verified").checked &&
+        !confirm("The fit has not been checked visually (Verify + tick the box). Save anyway?")) return;
+    const { gt, blob } = await buildCase();
+    download(gt.image, blob);
+    download(`${gt.case_id}.gt.json`, JSON.stringify(gt, null, 2));
+    if (addToRound) {
+      roundStore.cases = roundStore.cases.filter((c) => !(c.case_id === gt.case_id && c.round === gt.round));
+      roundStore.cases.push(gt); saveRound(roundStore); refreshRound();
+      $("caseId").value = randomId();
+    }
+    setStatus(`saved ${gt.image} + ${gt.case_id}.gt.json${addToRound ? " (added to round)" : ""}`);
+  } catch (e) { setStatus("Error: " + e.message); }
+}
+
+// round store (browser storage is a convenience; the downloaded files are the record)
+const RKEY = "mmcapture.round.v1";
+function loadRound() { try { return JSON.parse(localStorage.getItem(RKEY)) || { cases: [] }; } catch { return { cases: [] }; } }
+function saveRound(r) { try { localStorage.setItem(RKEY, JSON.stringify(r)); } catch { /* storage unavailable */ } }
+let roundStore = loadRound();
+/** One line per case of the round list: id, layer, scale group, angle on/off the 10° grid, decoy. */
+function roundLine(c) {
+  const s = c.pose && c.pose.scale_z15, a = c.pose && c.pose.angle_deg;
+  const sc = s ? `${s.toFixed(2)} ${scaleLabel(s)}` : "scale ?";
+  const an = a == null ? "angle ?" : `${a.toFixed(1)}° ${G.onAngleGrid(a) ? "grid" : "free"}`;
+  return `  ${c.case_id}  ${c.layer}  ${sc}  ${an}${c.decoy ? "  decoy" : ""}${c.corrections && c.corrections.length ? "  corrected" : ""}`;
+}
+function removedOf(round) { const m = (roundStore.meta || {})[round]; return m && m.removed ? m.removed.length : 0; }
+function countBy(cs, f) {
+  const m = new Map();
+  for (const c of cs) { const k = f(c); m.set(k, (m.get(k) || 0) + 1); }
+  return [...m].map(([k, n]) => `${k} ${n}`).join(", ");
+}
+/** Round summary before the export: the round's composition against the capture rules. */
+function roundSummary(cs) {
+  if (!cs.length) return "";
+  const grp = (c) => { const s = c.pose && c.pose.scale_z15; return s ? G.scaleGroup(s, matcherScales).group : "?"; };
+  const empty = (f) => cs.filter((c) => f(c) == null || f(c) === "").length;
+  const emptyAttrs = [["land cover", (c) => c.attributes && c.attributes.land_cover],
+    ["season", (c) => c.attributes && c.attributes.season], ["imagery date", (c) => c.source && c.source.imagery_date]]
+    .map(([n, f]) => [n, empty(f)]).filter(([, k]) => k > 0).map(([n, k]) => `${n} ${k}/${cs.length}`);
+  const lines = [
+    `summary (${cs.length} cases; scale range ${rangeText()})`,
+    `  scale     ${countBy(cs, grp)}`,
+    `  angle     ${countBy(cs, (c) => c.pose && c.pose.angle_deg != null ? (G.onAngleGrid(c.pose.angle_deg) ? "on 10° grid" : "free") : "?")}`,
+    `  decoys    ${cs.filter((c) => c.decoy).length}` + (removedOf(cs[0].round) ? `   removed ${removedOf(cs[0].round)}` : ""),
+    `  layers    ${countBy(cs, (c) => c.layer)}`,
+    `  sources   ${countBy(cs, (c) => (c.source && c.source.provider) || "?")}`,
+    `  method    ${countBy(cs, (c) => c.mode === "render" ? "render" : (c.capture && c.capture.registration && c.capture.registration.method) || "?")}`,
+    `  overlays  ${countBy(cs, (c) => (c.attributes && c.attributes.overlays) || "?")}`,
+  ];
+  lines.push(emptyAttrs.length ? `  ⚠ empty   ${emptyAttrs.join(", ")}` : "  all attributes filled");
+  return lines.join("\n");
+}
+function refreshRound() {
+  const cs = roundStore.cases.filter((c) => c.round === $("round").value.trim());
+  $("roundInfo").textContent = `round "${$("round").value.trim()}": ${cs.length} case(s)` + (cs.length ? "\n" + cs.map(roundLine).join("\n") : "");
+  $("roundSummary").textContent = roundSummary(cs);
+}
+function tomlStr(s) { return '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"'; }
+async function doExport() {
+  const round = $("round").value.trim();
+  const cs = roundStore.cases.filter((c) => c.round === round);
+  if (!cs.length) { setStatus("no cases in this round"); return; }
+  let toml = `# maplocate validation manifest, round ${round}. Contains NO ground truth.\nround = ${tomlStr(round)}\n`;
+  for (const c of cs) toml += `\n[[case]]\nid = ${tomlStr(c.case_id)}\nimage = ${tomlStr(c.image)}\nlayer = ${tomlStr(c.layer)}\n`;
+  const meta = (roundStore.meta || {})[round];
+  if (meta && !confirm(`Round "${round}" was imported from a corrected bundle (${meta.file}). That bundle and its commitment are the record; exporting writes a new bundle and a new SHA-256. Export anyway?`)) return;
+  const extra = meta ? Object.fromEntries(["removed", "revisions"].filter((k) => meta[k]).map((k) => [k, meta[k]])) : {};
+  const bundle = JSON.stringify({ schema: "mapmatch-validation-gt-bundle/1", round, created: new Date().toISOString(), cases: cs, ...extra }, null, 2);
+  const h = await sha256Hex(bundle);
+  download(`manifest_${round}.toml`, toml, "text/plain");
+  download(`gt_${round}.json`, bundle);
+  if (h) download(`gt_${round}.sha256.txt`, `${h}  gt_${round}.json\n`, "text/plain");
+  setStatus(h ? `exported; GT bundle SHA-256 ${h.slice(0, 16)}…` : "exported (SHA-256 unavailable in this browser context)");
+}
+
+/** Load a corrected bundle (maplocate gt correct|remove) into the round list, replacing that round's cases. */
+async function doImport(file) {
+  try {
+    const b = JSON.parse(await file.text());
+    if (b.schema !== "mapmatch-validation-gt-bundle/1" || !Array.isArray(b.cases)) throw new Error("not a GT bundle (gt_<round>.json)");
+    const round = String(b.round);
+    const had = roundStore.cases.filter((c) => c.round === round).length;
+    if (had && !confirm(`Replace the ${had} case(s) of round "${round}" in this browser's list with the ${b.cases.length} of ${file.name}?`)) return;
+    roundStore.cases = roundStore.cases.filter((c) => c.round !== round).concat(b.cases.map((c) => ({ ...c, round })));
+    roundStore.meta = { ...(roundStore.meta || {}), [round]: { file: file.name, removed: b.removed || null, revisions: b.revisions || null } };
+    saveRound(roundStore);
+    $("round").value = round; refreshRound();
+    const nCorr = b.cases.filter((c) => c.corrections && c.corrections.length).length;
+    setStatus(`imported round "${round}": ${b.cases.length} case(s), ${nCorr} corrected, ${(b.removed || []).length} removed`);
+  } catch (e) { setStatus("Import failed: " + e.message); }
+}
+
+// ---------------------------------------------------------------- wiring
+function setStatus(t) { $("status").textContent = t; }
+function updateButtons() {
+  const ready = state.mode === "render" ? !!state.rendered : !!state.fit;
+  $("btnSave").disabled = $("btnAdd").disabled = !ready;
+  $("btnVerify").disabled = !(state.mode === "shot" && state.fit);
+  $("btnAuto").disabled = !(state.server && state.shot);
+  $("btnAuto").title = state.server ? "" : "needs the local server: uv run maplocate capture";
+}
+function setMode(m) {
+  state.mode = m;
+  document.body.className = m === "render" ? "mode-render" : "mode-shot";
+  $("tabRender").classList.toggle("active", m === "render");
+  $("tabShot").classList.toggle("active", m === "shot");
+  $("paneTitle").textContent = m === "render" ? "Rendered fragment" : "Screenshot (click points)";
+  if (m === "shot" && !$("sourceName").dataset.touched) $("sourceName").value = SHOT_SOURCES[$("shotSource").value].name;
+  setLayers();
+  if (m === "render") { footprint.setLatLngs([]); map.removeLayer(approxMarker); updateInfo(); }
+  else { drawFootprint(state.fit ? state.fit.pose : null); showApprox(); }
+  map.getContainer().classList.toggle("picking", m === "shot");
+  updateButtons();
+  setTimeout(() => { map.invalidateSize(); if (m === "shot") applyShotZoom(); }, 0);
+}
+function invalidateRender() { state.rendered = null; updateButtons(); }
+$("tabRender").onclick = () => setMode("render");
+$("tabShot").onclick = () => setMode("shot");
+Object.keys(PROVIDERS).forEach((k) => $("provider").add(new Option(PROVIDERS[k].name, k)));
+Object.keys(SHOT_SOURCES).forEach((k) => $("shotSource").add(new Option(SHOT_SOURCES[k].name, k)));
+["provider", "customUrl", "customMax", "customKind", "customLicense", "customLicenseUrl", "customAttrib", "labels"]
+  .forEach((id) => $(id).addEventListener("change", () => { invalidateRender(); setLayers(); }));
+["W", "H", "zoom", "dpr", "mirror"].forEach((id) => $(id).addEventListener("input", () => { invalidateRender(); updateInfo(); }));
+$("angleRange").addEventListener("input", () => { $("angle").value = $("angleRange").value; $("angle").dispatchEvent(new Event("input")); });
+$("angle").addEventListener("input", () => { $("angleRange").value = $("angle").value; invalidateRender(); updateInfo(); });
+$("sourceName").addEventListener("input", () => { $("sourceName").dataset.touched = "1"; });
+$("shotSource").addEventListener("change", () => { if (!$("sourceName").dataset.touched) $("sourceName").value = SHOT_SOURCES[$("shotSource").value].name; });
+function panToInputs() { const la = +$("lat").value, lo = +$("lon").value; if (isFinite(la) && isFinite(lo)) map.panTo([la, lo], { animate: false }); }
+["lat", "lon"].forEach((id) => $(id).addEventListener("change", () => {
+  if (state.mode === "render") { panToInputs(); updateInfo(); } else { panToInputs(); showApprox(); }
+}));
+map.on("zoomend moveend", () => { updateViewInfo(); if (state.mode === "render" && $("syncZoom").checked) useViewZoom(); });
+$("btnUseView").onclick = useViewZoom;
+$("syncZoom").addEventListener("change", () => { if ($("syncZoom").checked) useViewZoom(); });
+$("zoom").addEventListener("input", () => { $("syncZoom").checked = false; });
+map.on("move", () => {
+  if (state.mode !== "render") return;
+  const c = map.getCenter();
+  $("lat").value = c.lat.toFixed(6); $("lon").value = c.lng.toFixed(6);
+  invalidateRender(); updateInfo();
+});
+map.on("click", (e) => {
+  if (state.mode !== "shot") return;
+  const open = state.pairs.find((p) => p.f && !p.w);
+  if (open) { open.w = G.lonLatToWorld(e.latlng.lng, e.latlng.lat, 20); state.verify = null; refreshPairs(); return; }
+  // no open pair: set the approximate position for auto-registration
+  $("lat").value = e.latlng.lat.toFixed(6); $("lon").value = e.latlng.lng.toFixed(6);
+  showApprox(); setStatus("approximate position set");
+});
+// Screenshot pane: wheel zooms at the cursor, dragging pans (scrolls the pane), a click without drag sets a point.
+let shotDrag = null;
+$("shot").addEventListener("wheel", (e) => {
+  if (!state.shot) return;
+  e.preventDefault();
+  zoomShotBy(Math.exp(-e.deltaY * 0.0015), { x: e.clientX, y: e.clientY });
+}, { passive: false });
+$("shot").addEventListener("pointerdown", (e) => {
+  if (!state.shot || e.button !== 0) return;
+  const body = $("shot").closest(".pane-body");
+  shotDrag = { x: e.clientX, y: e.clientY, sl: body.scrollLeft, st: body.scrollTop, moved: false };
+});
+window.addEventListener("pointermove", (e) => {
+  if (!shotDrag) return;
+  const dx = e.clientX - shotDrag.x, dy = e.clientY - shotDrag.y;
+  if (!shotDrag.moved && Math.hypot(dx, dy) < 4) return;
+  shotDrag.moved = true; $("shot").classList.add("panning");
+  const body = $("shot").closest(".pane-body");
+  body.scrollLeft = shotDrag.sl - dx; body.scrollTop = shotDrag.st - dy;
+});
+window.addEventListener("pointerup", () => {
+  if (!shotDrag) return;
+  $("shot").classList.remove("panning");
+  if (shotDrag.moved) setTimeout(() => { shotDrag = null; }, 0); else shotDrag = null; // swallow the click after a pan
+});
+$("zIn").onclick = () => zoomShotBy(1.5);
+$("zOut").onclick = () => zoomShotBy(1 / 1.5);
+$("zFit").onclick = () => { shotZoom = null; applyShotZoom(); };
+$("z1").onclick = () => { shotZoom = 1; applyShotZoom(); };
+window.addEventListener("resize", () => { if (shotZoom === null) applyShotZoom(); });
+$("shot").addEventListener("click", (e) => {
+  if (!state.shot || (shotDrag && shotDrag.moved)) return;
+  if (!$("manualBox").open) { setStatus("open 'Manual point pairs' to click points, or use Auto-register"); return; }
+  const r = e.target.getBoundingClientRect();
+  const u = (e.clientX - r.left) * (e.target.width / r.width), v = (e.clientY - r.top) * (e.target.height / r.height);
+  const open = state.pairs.find((p) => p.f && !p.w);
+  if (open) open.f = [u, v]; else state.pairs.push({ f: [u, v], w: null });
+  state.verify = null; refreshPairs();
+  setStatus("now click the same point on the map");
+});
+$("btnUndo").onclick = () => { state.pairs.pop(); state.verify = null; refreshPairs(); };
+$("shotFile").addEventListener("change", (e) => { if (e.target.files[0]) loadShot(e.target.files[0]); });
+$("shotLink").addEventListener("change", applyLink);
+$("shotLink").addEventListener("paste", () => setTimeout(applyLink, 0));
+["shotZoom", "shotDpr"].forEach((id) => $(id).addEventListener("input", updateHintSource));
+$("shotMirrorMode").addEventListener("change", () => { if (state.fit && state.fit.method === "manual") solveManual(); });
+["outRot", "outMirror"].forEach((id) => $(id).addEventListener("input", updateOutInfo));
+$("btnAuto").onclick = doAuto;
+$("btnRender").onclick = doRender;
+$("btnVerify").onclick = doVerify;
+$("blend").addEventListener("input", redrawShot);
+$("btnSave").onclick = () => saveCase(false);
+$("btnAdd").onclick = () => saveCase(true);
+$("btnExport").onclick = doExport;
+$("btnImport").onclick = () => $("importFile").click();
+$("importFile").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) doImport(f); });
+$("btnClear").onclick = () => {
+  const round = $("round").value.trim();
+  if (!confirm(`Remove all cases of round "${round}" from this browser's list? Downloaded files are not affected.`)) return;
+  roundStore.cases = roundStore.cases.filter((c) => c.round !== round);
+  if (roundStore.meta) delete roundStore.meta[round];
+  saveRound(roundStore); refreshRound();
+};
+$("round").addEventListener("input", refreshRound);
+$("btnNewId").onclick = () => { $("caseId").value = randomId(); };
+$("caseId").value = randomId();
+$("fileWarn").style.display = isFile ? "" : "none";
+setLayers(); refreshRound(); updateInfo(); updateButtons(); updateViewInfo();
+/** Take the scale range from the server (the current engine), then redraw everything that shows it. */
+function refreshScales() { refreshRound(); updateInfo(); updateHintSource(); updateOutInfo(); if (state.mode === "shot") showFit(); }
+if (!isFile) fetch("/api/matcher").then((r) => r.ok ? r.json() : null).then((j) => {
+  if (j && isFinite(j.lo) && isFinite(j.hi) && isFinite(j.fine)) { matcherScales = { ...j, source: "server" }; refreshScales(); }
+}).catch(() => {});
+if (!isFile) fetch("/api/info").then((r) => r.ok ? r.json() : null).then((j) => { state.server = !!(j && j.server); updateButtons(); }).catch(() => {});
+
+// ---------------------------------------------------------------- test hook
+// #auto&provider=bydop&lat=..&lon=..&zoom=15&dpr=1&w=500&h=488&angle=178.5&mirror=0&labels=0
+// renders and writes {gt, png} into #auto-out (used by automated tests with headless Chrome).
+(async function auto() {
+  if (!location.hash.startsWith("#auto")) return;
+  const q = new URLSearchParams(location.hash.slice(5));
+  const set = (id, v) => { if (v !== null) $(id).value = v; };
+  set("provider", q.get("provider")); set("lat", q.get("lat")); set("lon", q.get("lon")); set("zoom", q.get("zoom"));
+  set("W", q.get("w")); set("H", q.get("h")); set("angle", q.get("angle"));
+  if (q.get("dpr")) { $("dpr").add(new Option(q.get("dpr"), q.get("dpr"))); $("dpr").value = q.get("dpr"); }
+  $("mirror").checked = q.get("mirror") === "1";
+  $("labels").checked = q.get("labels") === "1";
+  setLayers();
+  const r = await doRender();
+  const out = $("auto-out");
+  if (!r) { out.textContent = JSON.stringify({ error: $("status").textContent }); return; }
+  const { gt } = await buildCase();
+  out.textContent = JSON.stringify({ gt, png: r.canvas.toDataURL("image/png") });
+})();
+</script>
+</body>
+</html>

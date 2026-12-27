@@ -1,0 +1,343 @@
+# Synthetic case set 'syn1' (maplocate.synthetic; doc/synthetic_cases.md).
+# Regenerate the images with: maplocate synth render <this file>
+schema = "mapmatch-synthetic-cases/1"
+name = "syn1"
+
+[sampling]
+seed = 1
+n = 20
+tries = 37
+bbox = [8.975926, 47.270124, 13.839507, 50.564225]
+region = "Bayern"
+angles = [0.0, 360.0]
+scales = [1.0, 1.6]
+sizes = [300, 600]
+aspect = [0.75, 1.33]
+mirror_rate = 0.0
+profile = "light"
+min_edge_density = 0.03
+layer = "by_dop"
+tool = "0.2.1.dev2+g049678f5a"
+
+[[case]]
+id = "syn1_001"
+lat = 50.0616563
+lon = 9.6294174
+angle = 33.79
+scale = 1.0134
+width = 288
+height = 332
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.5
+jpeg = 83
+contrast = 1.045
+brightness = 8.7
+noise = 0.0
+
+[[case]]
+id = "syn1_002"
+lat = 49.7811516
+lon = 11.0807237
+angle = 114.27
+scale = 1.0105
+width = 301
+height = 269
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.27
+jpeg = 89
+contrast = 1.027
+brightness = -11.9
+noise = 0.0
+
+[[case]]
+id = "syn1_003"
+lat = 49.0081886
+lon = 12.5061689
+angle = 342.81
+scale = 1.5457
+width = 524
+height = 408
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.55
+jpeg = 81
+contrast = 1.053
+brightness = 7.8
+noise = 0.0
+
+[[case]]
+id = "syn1_004"
+lat = 48.2464639
+lon = 12.4954029
+angle = 327.67
+scale = 1.0933
+width = 470
+height = 375
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.97
+jpeg = 84
+contrast = 1.14
+brightness = 0.2
+noise = 0.0
+
+[[case]]
+id = "syn1_005"
+lat = 48.8520402
+lon = 13.1259611
+angle = 134.89
+scale = 1.2291
+width = 481
+height = 506
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.17
+jpeg = 84
+contrast = 1.061
+brightness = 5.2
+noise = 0.0
+
+[[case]]
+id = "syn1_006"
+lat = 48.9861478
+lon = 12.7619447
+angle = 221.33
+scale = 1.3123
+width = 465
+height = 501
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.73
+jpeg = 83
+contrast = 0.943
+brightness = 10.4
+noise = 0.0
+
+[[case]]
+id = "syn1_007"
+lat = 48.4027212
+lon = 10.943025
+angle = 138.13
+scale = 1.496
+width = 546
+height = 595
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.91
+jpeg = 86
+contrast = 1.033
+brightness = 6.9
+noise = 0.0
+
+[[case]]
+id = "syn1_008"
+lat = 48.9583505
+lon = 13.5401983
+angle = 205.2
+scale = 1.0985
+width = 366
+height = 363
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.56
+jpeg = 82
+contrast = 0.867
+brightness = 11.1
+noise = 0.0
+
+[[case]]
+id = "syn1_009"
+lat = 48.4454262
+lon = 11.3343986
+angle = 289.65
+scale = 1.348
+width = 358
+height = 477
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.54
+jpeg = 88
+contrast = 0.949
+brightness = 3.0
+noise = 0.0
+
+[[case]]
+id = "syn1_010"
+lat = 47.5718683
+lon = 9.8551836
+angle = 29.96
+scale = 1.0079
+width = 582
+height = 492
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.82
+jpeg = 79
+contrast = 1.103
+brightness = 5.2
+noise = 0.0
+
+[[case]]
+id = "syn1_011"
+lat = 48.0921973
+lon = 12.6507835
+angle = 342.7
+scale = 1.3616
+width = 356
+height = 301
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.18
+jpeg = 80
+contrast = 0.9
+brightness = -7.3
+noise = 0.0
+
+[[case]]
+id = "syn1_013"
+lat = 47.7979299
+lon = 12.4720405
+angle = 185.98
+scale = 1.1106
+width = 559
+height = 505
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.54
+jpeg = 79
+contrast = 1.143
+brightness = 8.9
+noise = 0.0
+
+[[case]]
+id = "syn1_014"
+lat = 49.1670188
+lon = 10.8965445
+angle = 17.08
+scale = 1.0338
+width = 464
+height = 424
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.43
+jpeg = 88
+contrast = 0.888
+brightness = -8.6
+noise = 0.0
+
+[[case]]
+id = "syn1_015"
+lat = 47.947924
+lon = 10.6632525
+angle = 6.19
+scale = 1.3334
+width = 521
+height = 495
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.49
+jpeg = 91
+contrast = 0.967
+brightness = 0.1
+noise = 0.0
+
+[[case]]
+id = "syn1_016"
+lat = 47.7871835
+lon = 10.3443029
+angle = 34.71
+scale = 1.1951
+width = 467
+height = 391
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.56
+jpeg = 77
+contrast = 0.979
+brightness = -7.0
+noise = 0.0
+
+[[case]]
+id = "syn1_017"
+lat = 49.7998328
+lon = 11.5746834
+angle = 76.67
+scale = 1.4287
+width = 491
+height = 572
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.73
+jpeg = 76
+contrast = 0.901
+brightness = 12.3
+noise = 0.0
+
+[[case]]
+id = "syn1_018"
+lat = 48.4827089
+lon = 13.0668406
+angle = 175.97
+scale = 1.3134
+width = 379
+height = 474
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.24
+jpeg = 91
+contrast = 1.084
+brightness = 6.5
+noise = 0.0
+
+[[case]]
+id = "syn1_019"
+lat = 48.6095019
+lon = 10.5358027
+angle = 281.49
+scale = 1.1944
+width = 494
+height = 401
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.79
+jpeg = 89
+contrast = 0.952
+brightness = 3.5
+noise = 0.0
+
+[[case]]
+id = "syn1_020"
+lat = 47.5393946
+lon = 10.0639775
+angle = 38.78
+scale = 1.0217
+width = 403
+height = 436
+mirrored = false
+layer = "by_dop"
+zoom = 15
+blur = 0.3
+jpeg = 84
+contrast = 0.884
+brightness = 11.9
+noise = 0.0

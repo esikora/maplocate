@@ -1,0 +1,19 @@
+# Format of a test-case file: reference images with known locations, used by `maplocate benchmark <case>`,
+# `maplocate rank <case>` and the engine regression test (pytest -m regression).
+#
+# Where it is read from: the config key `testcases` (maplocate.toml) or the environment variable MAPLOCATE_TESTCASES.
+# Image paths are relative to the file. Copy this file, fill in your own cases, and point the config to it.
+#
+# lat/lon = centre of the depicted area (WGS84); layer = the map layer to search (`maplocate config` lists them).
+
+[mycase]
+image = "my_fragment.jpg"
+layer = "by_dop"
+lat = 48.13743
+lon = 11.57549
+description = "Aerial photo of a known place."
+
+# Optional: expected results of the engine regression test, per engine: [score, angle in deg, scale].
+# The test matches the 7x7-tile window around lat/lon and checks score ±0.01, angle ±2.5, scale ±0.05.
+# [mycase.regression]
+# hybrid = [0.68, 90.0, 1.25]

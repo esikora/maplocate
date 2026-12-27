@@ -1,0 +1,381 @@
+# Synthetic case set 'syn4' (maplocate.synthetic; doc/synthetic_cases.md).
+# Regenerate the images with: maplocate synth render <this file>
+schema = "mapmatch-synthetic-cases/1"
+name = "syn4"
+
+[sampling]
+seed = 4
+n = 20
+tries = 36
+bbox = [8.975926, 47.270124, 13.839507, 50.564225]
+region = "Bayern"
+angles = [0.0, 360.0]
+scales = [1.0, 1.6]
+sizes = [300, 600]
+aspect = [0.75, 1.33]
+mirror_rate = 0.0
+profile = "light"
+min_edge_density = 0.03
+min_structure = 0.3
+layer = "by_amtl_karte"
+tool = "0.6.1.dev8+ga6a21188d"
+
+[[case]]
+id = "syn4_001"
+lat = 47.6099633
+lon = 10.123965
+angle = 356.41
+scale = 1.028
+width = 495
+height = 502
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.09
+jpeg = 75
+contrast = 1.015
+brightness = -6.3
+noise = 0.0
+structure = 7.165
+
+[[case]]
+id = "syn4_002"
+lat = 49.8386846
+lon = 10.7280063
+angle = 97.83
+scale = 1.0805
+width = 308
+height = 354
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.94
+jpeg = 75
+contrast = 1.042
+brightness = -7.2
+noise = 0.0
+structure = 6.674
+
+[[case]]
+id = "syn4_003"
+lat = 48.4968245
+lon = 13.1028169
+angle = 336.45
+scale = 1.502
+width = 472
+height = 428
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.51
+jpeg = 78
+contrast = 0.992
+brightness = -12.3
+noise = 0.0
+structure = 5.979
+
+[[case]]
+id = "syn4_004"
+lat = 50.2640345
+lon = 10.4361955
+angle = 103.75
+scale = 1.2363
+width = 593
+height = 528
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.31
+jpeg = 88
+contrast = 0.909
+brightness = -2.3
+noise = 0.0
+structure = 5.871
+
+[[case]]
+id = "syn4_005"
+lat = 49.89681
+lon = 10.2387798
+angle = 123.42
+scale = 1.598
+width = 263
+height = 341
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.63
+jpeg = 80
+contrast = 1.01
+brightness = -0.9
+noise = 0.0
+structure = 5.377
+
+[[case]]
+id = "syn4_006"
+lat = 47.9377415
+lon = 10.9835862
+angle = 325.55
+scale = 1.0486
+width = 461
+height = 525
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.36
+jpeg = 88
+contrast = 0.946
+brightness = 1.8
+noise = 0.0
+structure = 6.526
+
+[[case]]
+id = "syn4_007"
+lat = 49.7906457
+lon = 10.0890511
+angle = 29.74
+scale = 1.5735
+width = 339
+height = 421
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.93
+jpeg = 80
+contrast = 0.858
+brightness = -4.3
+noise = 0.0
+structure = 7.692
+
+[[case]]
+id = "syn4_008"
+lat = 48.3476974
+lon = 12.2598802
+angle = 223.38
+scale = 1.4688
+width = 412
+height = 465
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.97
+jpeg = 88
+contrast = 0.973
+brightness = 13.3
+noise = 0.0
+structure = 6.41
+
+[[case]]
+id = "syn4_009"
+lat = 49.8518614
+lon = 9.8006291
+angle = 40.9
+scale = 1.0297
+width = 485
+height = 365
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.57
+jpeg = 82
+contrast = 0.912
+brightness = 12.5
+noise = 0.0
+structure = 7.111
+
+[[case]]
+id = "syn4_010"
+lat = 49.0694609
+lon = 11.9257729
+angle = 147.36
+scale = 1.5907
+width = 517
+height = 598
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 1.0
+jpeg = 77
+contrast = 1.009
+brightness = 8.2
+noise = 0.0
+structure = 5.382
+
+[[case]]
+id = "syn4_011"
+lat = 50.1995694
+lon = 10.184944
+angle = 83.33
+scale = 1.505
+width = 409
+height = 410
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.03
+jpeg = 79
+contrast = 0.923
+brightness = -8.8
+noise = 0.0
+structure = 7.029
+
+[[case]]
+id = "syn4_012"
+lat = 50.2379514
+lon = 10.9357646
+angle = 332.85
+scale = 1.1714
+width = 319
+height = 320
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.09
+jpeg = 79
+contrast = 1.112
+brightness = 12.0
+noise = 0.0
+structure = 5.876
+
+[[case]]
+id = "syn4_013"
+lat = 49.009488
+lon = 12.9388991
+angle = 226.03
+scale = 1.0941
+width = 398
+height = 437
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.39
+jpeg = 83
+contrast = 1.108
+brightness = -6.6
+noise = 0.0
+structure = 7.398
+
+[[case]]
+id = "syn4_014"
+lat = 49.7961074
+lon = 11.9891372
+angle = 268.74
+scale = 1.5464
+width = 437
+height = 398
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.06
+jpeg = 78
+contrast = 1.041
+brightness = 2.1
+noise = 0.0
+structure = 7.307
+
+[[case]]
+id = "syn4_015"
+lat = 49.9379253
+lon = 9.5395663
+angle = 119.03
+scale = 1.5206
+width = 495
+height = 399
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.55
+jpeg = 90
+contrast = 0.911
+brightness = 5.1
+noise = 0.0
+structure = 11.503
+
+[[case]]
+id = "syn4_016"
+lat = 49.0041672
+lon = 11.2691537
+angle = 278.68
+scale = 1.0196
+width = 246
+height = 313
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.7
+jpeg = 77
+contrast = 1.018
+brightness = -7.3
+noise = 0.0
+structure = 7.512
+
+[[case]]
+id = "syn4_017"
+lat = 48.4128892
+lon = 10.4201102
+angle = 84.13
+scale = 1.257
+width = 266
+height = 338
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.54
+jpeg = 81
+contrast = 1.086
+brightness = -5.7
+noise = 0.0
+structure = 7.109
+
+[[case]]
+id = "syn4_018"
+lat = 50.1865329
+lon = 11.9960237
+angle = 338.66
+scale = 1.349
+width = 562
+height = 423
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.42
+jpeg = 87
+contrast = 0.983
+brightness = 3.9
+noise = 0.0
+structure = 6.424
+
+[[case]]
+id = "syn4_019"
+lat = 47.6593961
+lon = 11.3040137
+angle = 121.89
+scale = 1.29
+width = 483
+height = 585
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.87
+jpeg = 78
+contrast = 0.895
+brightness = -0.2
+noise = 0.0
+structure = 3.544
+
+[[case]]
+id = "syn4_020"
+lat = 49.0652393
+lon = 10.4924739
+angle = 105.64
+scale = 1.1137
+width = 549
+height = 467
+mirrored = false
+layer = "by_amtl_karte"
+zoom = 15
+blur = 0.6
+jpeg = 84
+contrast = 1.006
+brightness = -2.7
+noise = 0.0
+structure = 6.606
