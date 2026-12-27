@@ -197,19 +197,21 @@ strongly degraded (blur, colour shift, noise, JPEG). Map figures: see
 
 ### 1. Edges instead of colours or keypoints
 
-<p align="center">
-  <img src="images/syn_fragment.jpg" width="200" alt="A synthetic test fragment: fields, woods and a village">
-  &nbsp;
-  <img src="images/syn_fragment_edges.png" width="200" alt="Edges of the fragment">
-  &nbsp;
-  <img src="images/syn_map.jpg" width="200" alt="Today's orthophoto around the fragment's place">
-  &nbsp;
-  <img src="images/syn_map_edges.png" width="200" alt="Edges of the map around the fragment's place">
-  <br>
-  <sub>From left: the fragment; its edges; today's orthophoto around its place (5 × 5 tiles, north up; the fragment
-  is rotated by about 275°, and one of its pixels covers 1.45 map pixels); the same area in the precomputed edge map. In a real puzzle image the
-  colours differ completely (another year and season); the outlines of fields, woods and roads stay.</sub>
-</p>
+<table align="center">
+  <tr>
+    <td><img src="images/syn_fragment.jpg" width="260" alt="A synthetic test fragment: fields, woods and a village"></td>
+    <td><img src="images/syn_fragment_edges.png" width="260" alt="Edges of the fragment"></td>
+  </tr>
+  <tr>
+    <td><img src="images/syn_map.jpg" width="260" alt="Today's orthophoto around the fragment's place"></td>
+    <td><img src="images/syn_map_edges.png" width="260" alt="Edges of the map around the fragment's place"></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Top: the fragment and its edges. Bottom: today's orthophoto around its place (5 × 5 tiles, north
+up; the fragment is rotated by about 275°, and one of its pixels covers 1.45 map pixels) and the same area in the
+precomputed edge map. In a real puzzle image the colours differ completely (another year and season); the outlines of
+fields, woods and roads stay.</sub></p>
 
 - **Edges:** gray image, light Gaussian blur, [Canny edge detection](https://docs.opencv.org/4.x/da/d22/tutorial_py_canny.html)
   [1] with thresholds 30/90 at half resolution, then a Gaussian blur (σ = 2 px) that turns the thin edges into a
